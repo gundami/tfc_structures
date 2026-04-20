@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.farco.tfc_structures.mixin.tfc",
+  "refmap": "tfc_structures.refmap.json",
+  "mixins": [
+    "BuriedTreasurePieceMixin",
+    "ForestFeatureAccessorMixin",
+    "RuinedPortalStructureMixin",
+    "SurfaceBuilderContextAccessorMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

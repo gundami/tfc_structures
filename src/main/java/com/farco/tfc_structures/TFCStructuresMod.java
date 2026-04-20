@@ -1,0 +1,126 @@
+package com.farco.tfc_structures;
+
+import com.farco.tfc_structures.config.*;
+import com.farco.tfc_structures.data.DatapackGenerator;
+import com.farco.tfc_structures.data.TFCOnlyDatapack;
+import com.farco.tfc_structures.utils.ClassLoadChecker;
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.structure.Structure;
+
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.AddPackFindersEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import org.slf4j.Logger;
+
+import java.nio.file.Path;
+
+@Mod(TFCStructuresMod.MODID)
+public class TFCStructuresMod {
+    public static final String MODID = "tfc_structures";
+
+    public static final String MOSSY_TAG_NAME = "mossy_stones";
+    public static final String STRIPPED_LOG_TAG_NAME = "stripped_log";
+    public static final String STRIPPED_WOOD_TAG_NAME = "stripped_wood";
+    public static final String CRACKED_BRICKS_TAG_NAME = "cracked_bricks";
+    public static final TagKey<Block> MOSSY_TAG = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MODID, MOSSY_TAG_NAME));
+    public static final TagKey<Block> STRIPPED_LOG_TAG = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MODID, STRIPPED_LOG_TAG_NAME));
+    public static final TagKey<Block> STRIPPED_WOOD_TAG = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MODID, STRIPPED_WOOD_TAG_NAME));
+    public static final TagKey<Block> CRACKED_BRICKS_TAG = TagKey.create(Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(MODID, CRACKED_BRICKS_TAG_NAME));
+
+    public static final Logger LOGGER;
+    public static final boolean TFC_IS_LOADED;
+    private static final Path CONFIG_FOLDER_PATH;
+    private static final JsonConfigProvider CONFIG_PROVIDER;
+    private static final DatapackGenerator DATAPACK_GENERATOR;
+
+    public final static PresetContainer presetContainer;
+    public static StructureConfig structureConfig;
+    public static WorldgenConfig worldgenConfig;
+
+    static {
+        LOGGER = LogUtils.getLogger();
+        CONFIG_FOLDER_PATH = FMLPaths.CONFIGDIR.get().resolve(TFCStructuresMod.MODID);
+        CONFIG_PROVIDER = new JsonConfigProvider(CONFIG_FOLDER_PATH);
+        DATAPACK_GENERATOR = new DatapackGenerator(FMLPaths.GAMEDIR.get().resolve(MODID + "_datapacks"));
+        presetContainer = new PresetContainer(CONFIG_FOLDER_PATH);
+
+        TFC_IS_LOADED = ClassLoadChecker.TFC_IS_LOADED;
+    }
+
+    public TFCStructuresMod(IEventBus modEventBus, ModContainer modContainer) {
+        modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(this::addPackFinder);
+        modContainer.registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC, MODID + "/common-config.toml");
+
+        NeoForge.EVENT_BUS.addListener(this::onServerAboutToStart);
+    }
+
+    private void commonSetup(FMLCommonSetupEvent event) {
+        LOGGER.info("Common setup of {}", MODID);
+        structureConfig = CONFIG_PROVIDER.load(StructureConfig.CONFIG_NAME, StructureConfig.CODEC, StructureConfig::getDefaultConfig);
+        worldgenConfig = CONFIG_PROVIDER.load(WorldgenConfig.CONFIG_NAME, WorldgenConfig.CODEC, WorldgenConfig::getDefaultConfig);
+        presetContainer.loadPresets();
+    }
+
+    private void addPackFinder(AddPackFindersEvent event) {
+        if (event.getPackType() != PackType.SERVER_DATA) {
+            return;
+        }
+
+        if (TFC_IS_LOADED) {
+            event.addRepositorySource(TFCOnlyDatapack.getSource());
+            LOGGER.info("Added TFC only datapack for {}", MODID);
+        }
+
+        DATAPACK_GENERATOR.refreshDatapack(worldgenConfig);
+        event.addRepositorySource(DATAPACK_GENERATOR.getDatapackSource());
+        LOGGER.info("Added generated datapack for {}", MODID);
+    }
+
+    private void onServerAboutToStart(ServerAboutToStartEvent event) {
+        RegistryAccess.Frozen registryAccess = event.getServer().registryAccess();
+
+        Registry<Structure> structureRegistry = registryAccess.registryOrThrow(Registries.STRUCTURE);
+        worldgenConfig.refreshUnused(structureRegistry);
+        CONFIG_PROVIDER.save(WorldgenConfig.CONFIG_NAME, worldgenConfig, WorldgenConfig.CODEC);
+
+        structureConfig.refreshUnused(structureRegistry);
+        CONFIG_PROVIDER.save(StructureConfig.CONFIG_NAME, structureConfig, StructureConfig.CODEC);
+
+        if (CommonConfig.BIOMES_TAGS_STRUCTURES_TO_LOGS.get()) {
+            Registry<Biome> biomeRegistry = registryAccess.registryOrThrow(Registries.BIOME);
+            for (ResourceLocation location : biomeRegistry.keySet()) {
+                LOGGER.info("[BIOME] {}", location.toString());
+            }
+
+            for (var pair : biomeRegistry.getTags().toList()) {
+                var tagLocation = pair.getFirst().location();
+                var biomes = pair.getSecond().stream()
+                        .map(Holder::unwrapKey)
+                        .map(optional -> optional.map(key -> key.location().toString()).orElse("INVALID_BIOME"))
+                        .toList();
+                LOGGER.info("[BIOME_TAG] {} contains {}", tagLocation, String.join(", ", biomes));
+            }
+
+            for (ResourceLocation location : structureRegistry.keySet()) {
+                LOGGER.info("[STRUCTURE] {}", location.toString());
+            }
+        }
+    }
+}

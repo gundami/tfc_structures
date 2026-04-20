@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:gift",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "tfc:metal/helmet/black_bronze"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "tfc:metal/chestplate/black_bronze"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "tfc:metal/greaves/black_bronze"
+        },
+        {
+          "type": "minecraft:item",
+          "name": "tfc:metal/boots/black_bronze"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "minecraft:gameplay/hero_of_the_village/armorer_gift"
+}

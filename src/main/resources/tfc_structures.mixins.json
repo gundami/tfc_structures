@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.farco.tfc_structures.mixin",
+  "plugin": "com.farco.tfc_structures.mixin.TFCStructuresMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "tfc_structures.refmap.json",
+  "mixins": [
+    "ProtoChunkMixin",
+    "StructureMixin",
+    "StructureStartMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}
