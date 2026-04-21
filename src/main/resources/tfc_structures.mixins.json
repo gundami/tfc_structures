@@ -7,7 +7,6 @@
   "refmap": "tfc_structures.refmap.json",
   "mixins": [
     "ProtoChunkMixin",
-    "StructureMixin",
     "StructureStartMixin"
   ],
   "injectors": {

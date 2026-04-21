@@ -26,6 +26,8 @@ import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import net.neoforged.neoforge.registries.RegisterEvent;
 import org.slf4j.Logger;
 
 import java.nio.file.Path;
@@ -66,9 +68,19 @@ public class TFCStructuresMod {
     public TFCStructuresMod(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(this::commonSetup);
         modEventBus.addListener(this::addPackFinder);
+        modEventBus.addListener(this::registerStructureModifiers);
         modContainer.registerConfig(ModConfig.Type.COMMON, CommonConfig.SPEC, MODID + "/common-config.toml");
 
         NeoForge.EVENT_BUS.addListener(this::onServerAboutToStart);
+    }
+
+    private void registerStructureModifiers(RegisterEvent event) {
+        event.register(NeoForgeRegistries.Keys.STRUCTURE_MODIFIER_SERIALIZERS, helper ->
+            helper.register(
+                ResourceLocation.fromNamespaceAndPath(MODID, "tfc_biome_override"),
+                TFCStructureModifier.CODEC
+            )
+        );
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
