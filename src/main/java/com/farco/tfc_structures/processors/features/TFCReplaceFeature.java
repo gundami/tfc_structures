@@ -389,7 +389,7 @@ public class TFCReplaceFeature implements ReplaceFeature {
                 if (configuredFeature.feature() instanceof ForestFeature forestFeature) {
                     var accessor = (ForestFeatureAccessorMixin) forestFeature;
                     var config = (ForestConfig) configuredFeature.config();
-                    var tree = accessor.invokeGetTree(chunkData, random.fork(), config, pos);
+                    var tree = accessor.invokeGetTree(chunkData, random.fork(), config, pos, chunkData.getForestType(), level);
                     if (tree != null) {
                         return List.of(tree);
                     }
